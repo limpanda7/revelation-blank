@@ -95,9 +95,9 @@ export class Game {
   // 단어 단위로 비교 (빈칸이 문장이면 띄어쓰기 무시)
   // 글자 단위로 순차적으로 매칭하여 한 글자가 빠져도 이후 글자가 잘못 정렬되지 않도록 함
   compareWordByWord(userText, correctText) {
-    const userStr = (userText || '').replace(/\s+/g, '').trim();
-    const correctStr = (correctText || '').replace(/\s+/g, '').trim();
-    const correctWords = (correctText || '').trim().split(/\s+/).filter(w => w.length > 0);
+    const userStr = (userText || '').replace(/[\s,]+/g, '').trim();
+    const correctStr = (correctText || '').replace(/[\s,]+/g, '').trim();
+    const correctWords = (correctText || '').trim().split(/[\s,]+/).filter(w => w.length > 0);
 
     const wordComparison = [];
     let userIndex = 0;
@@ -173,8 +173,8 @@ export class Game {
 
   // 전문 입력용 비교 (띄어쓰기 무시)
   compareWordsFlexible(userText, correctText) {
-    const userStr = (userText || '').replace(/\s+/g, '').trim();
-    const correctWords = (correctText || '').trim().split(/\s+/).filter(w => w.length > 0);
+    const userStr = (userText || '').replace(/[\s,]+/g, '').trim();
+    const correctWords = (correctText || '').trim().split(/[\s,]+/).filter(w => w.length > 0);
     const correctStr = correctWords.join('');
 
     const wordAnalysisWithMissing = [];

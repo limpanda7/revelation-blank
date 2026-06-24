@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
-import { chapter1, chapter2 } from './data.js'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { chapter1, chapter2, chapter3, chapter4, chapter5, chapter6, chapter7, chapter8 } from './data.js'
 import { Game } from './game.js'
+import { db } from './firebase.js'
+import { doc, getDoc, setDoc, increment } from 'firebase/firestore'
 
 const STORAGE_KEY = 'revelation-blank-progress'
 
@@ -31,7 +33,33 @@ function clearProgress(chapterNum) {
   } catch {}
 }
 
+function useDarkMode() {
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem('theme')
+    if (saved) return saved === 'dark'
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+  })
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+    localStorage.setItem('theme', dark ? 'dark' : 'light')
+  }, [dark])
+
+  // 시스템 테마 변경 감지 (저장된 값 없을 때만)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const handler = (e) => {
+      if (!localStorage.getItem('theme')) setDark(e.matches)
+    }
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [])
+
+  return [dark, setDark]
+}
+
 function App() {
+  const [dark, setDark] = useDarkMode()
   const [game, setGame] = useState(null)
   const [chapterId, setChapterId] = useState(null)
   const [currentVerse, setCurrentVerse] = useState(null)
@@ -43,6 +71,7 @@ function App() {
     chapterNum: null,
     verseIndex: 0
   })
+  const lastEnterAtRef = useRef(0)
 
   const startGame = useCallback((chapterNum, options = {}) => {
     let chapter
@@ -52,6 +81,24 @@ function App() {
         break
       case '2':
         chapter = chapter2
+        break
+      case '3':
+        chapter = chapter3
+        break
+      case '4':
+        chapter = chapter4
+        break
+      case '5':
+        chapter = chapter5
+        break
+      case '6':
+        chapter = chapter6
+        break
+      case '7':
+        chapter = chapter7
+        break
+      case '8':
+        chapter = chapter8
         break
       default:
         chapter = chapter1
@@ -79,6 +126,24 @@ function App() {
         break
       case '2':
         chapter = chapter2
+        break
+      case '3':
+        chapter = chapter3
+        break
+      case '4':
+        chapter = chapter4
+        break
+      case '5':
+        chapter = chapter5
+        break
+      case '6':
+        chapter = chapter6
+        break
+      case '7':
+        chapter = chapter7
+        break
+      case '8':
+        chapter = chapter8
         break
       default:
         chapter = chapter1
@@ -177,23 +242,42 @@ function App() {
   }
 
 
-  // Enter 키 처리 (절 입력 시 제출, 결과 화면 시 다음 절)
+  // PC 단축키 처리
   useEffect(() => {
-    const handleKeyPress = (e) => {
-      if (e.key !== 'Enter' || e.shiftKey) return
-      e.preventDefault()
-      if (screen === 'verse') {
-        handleSubmit()
-      } else if (screen === 'result') {
-        nextVerse()
+    const handleKeyDown = (e) => {
+      const target = e.target
+      const isTypingTarget = target instanceof HTMLElement && (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable
+      )
+
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.repeat) return
+        const now = Date.now()
+        if (now - lastEnterAtRef.current < 250) return
+        lastEnterAtRef.current = now
+        e.preventDefault()
+        if (screen === 'verse') {
+          handleSubmit()
+        } else if (screen === 'result') {
+          nextVerse()
+        }
+        return
+      }
+
+      const isRetryKey = e.code === 'KeyR' || e.key?.toLowerCase() === 'r' || e.key === 'ㄱ'
+      if (isRetryKey && screen === 'result' && !isTypingTarget) {
+        e.preventDefault()
+        handleRetry()
       }
     }
 
     if (screen === 'verse' || screen === 'result') {
-      document.addEventListener('keypress', handleKeyPress)
-      return () => document.removeEventListener('keypress', handleKeyPress)
+      document.addEventListener('keydown', handleKeyDown)
+      return () => document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [screen, handleSubmit, nextVerse])
+  }, [screen, handleSubmit, nextVerse, handleRetry])
 
   if (screen === 'start') {
     return (
@@ -202,6 +286,8 @@ function App() {
         resumeModal={resumeModal}
         onResumeConfirm={handleResumeConfirm}
         onResumeCancel={handleResumeCancel}
+        dark={dark}
+        onToggleDark={() => setDark(d => !d)}
       />
     )
   }
@@ -251,18 +337,89 @@ function App() {
 }
 
 // 시작 화면 컴포넌트
-function StartScreen({ onChapterSelect, resumeModal, onResumeConfirm, onResumeCancel }) {
+function StartScreen({ onChapterSelect, resumeModal, onResumeConfirm, onResumeCancel, dark, onToggleDark }) {
+  const [todayVisitors, setTodayVisitors] = useState(null)
+
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10)
+    const sessionKey = `visited-${today}`
+    const docRef = doc(db, 'visitors', today)
+
+    const alreadyCounted = sessionStorage.getItem(sessionKey)
+
+    async function updateAndFetch() {
+      try {
+        if (!alreadyCounted) {
+          sessionStorage.setItem(sessionKey, '1')
+          await setDoc(docRef, { count: increment(1) }, { merge: true })
+        }
+        const snap = await getDoc(docRef)
+        if (snap.exists()) {
+          setTodayVisitors(snap.data().count)
+        }
+      } catch {}
+    }
+
+    updateAndFetch()
+  }, [])
+
   return (
     <div className="container container--start screen-fade-in">
+      <button
+        type="button"
+        className={`theme-toggle${dark ? ' theme-toggle--dark' : ''}`}
+        onClick={onToggleDark}
+        aria-label={dark ? '라이트 모드로 전환' : '다크 모드로 전환'}
+      >
+        <span className="theme-toggle__track">
+          <span className="theme-toggle__icon theme-toggle__icon--sun">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="5"/>
+              <line x1="12" y1="1" x2="12" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="23"/>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+              <line x1="1" y1="12" x2="3" y2="12"/>
+              <line x1="21" y1="12" x2="23" y2="12"/>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+          </span>
+          <span className="theme-toggle__icon theme-toggle__icon--moon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </span>
+          <span className="theme-toggle__thumb"/>
+        </span>
+      </button>
       <h1>요한계시록 빈칸 퀴즈</h1>
       <div className="start-screen">
-        <p>테스트할 장을 선택하세요</p>
+        <p>띄어쓰기 틀려도 정답 처리됩니다 🙌</p>
         <div className="chapter-select">
           <button className="chapter-btn" onClick={() => onChapterSelect('1')}>
             1장
           </button>
           <button className="chapter-btn" onClick={() => onChapterSelect('2')}>
             2장
+          </button>
+          <button className="chapter-btn" onClick={() => onChapterSelect('3')}>
+            3장
+          </button>
+          <button className="chapter-btn" onClick={() => onChapterSelect('4')}>
+            4장
+          </button>
+          <button className="chapter-btn" onClick={() => onChapterSelect('5')}>
+            5장
+          </button>
+          <button className="chapter-btn" onClick={() => onChapterSelect('6')}>
+            6장
+          </button>
+          <button className="chapter-btn" onClick={() => onChapterSelect('7')}>
+            7장
+          </button>
+          <button className="chapter-btn" onClick={() => onChapterSelect('8')}>
+            8장
           </button>
         </div>
       </div>
@@ -278,8 +435,14 @@ function StartScreen({ onChapterSelect, resumeModal, onResumeConfirm, onResumeCa
               <kbd>Tab</kbd>
               <span>빈칸 이동</span>
             </div>
+            <div className="shortcut-item">
+              <kbd>R</kbd>
+              <span>다시 풀기</span>
+            </div>
           </div>
           <div className="credit-inline">
+            <span className="visitor-counter">오늘 방문자 {todayVisitors !== null ? todayVisitors : '–'}명</span>
+            <span className="credit-divider"/>
             powered by{' '}
             <a href="https://github.com/limpanda7" target="_blank" rel="noreferrer">
               limpanda7
@@ -320,8 +483,24 @@ function ResumeConfirmModal({ verseIndex, onConfirm, onCancel }) {
 }
 
 // 절 화면 컴포넌트
+const CHOSEONG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ']
+
+function toConsonants(text) {
+  return text.split('').map(ch => {
+    const code = ch.charCodeAt(0)
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      return CHOSEONG[Math.floor((code - 0xAC00) / 28 / 21)]
+    }
+    if (ch === ' ') return ' '
+    // 구두점·숫자·영문 등은 그대로
+    return ch
+  }).join('')
+}
+
 function VerseScreen({ game, currentVerse, chapterId, result, onSubmit, onNext, onPrev, onRetry, onBack }) {
   if (!game || !currentVerse) return null
+
+  const [showHint, setShowHint] = useState(false)
 
   const isResultMode = !!result
   const hasNoBlanks = !currentVerse.isFullBlank && currentVerse.blanks.length === 0
@@ -329,6 +508,11 @@ function VerseScreen({ game, currentVerse, chapterId, result, onSubmit, onNext, 
   const canGoNext = game.currentVerseIndex < game.totalVerses - 1
 
   const screenKey = result ? `result-${currentVerse.number}` : `verse-${currentVerse.number}`
+
+  // 절 바뀌면 힌트 초기화
+  useEffect(() => {
+    setShowHint(false)
+  }, [currentVerse?.number])
 
   // 결과에서 다음 절로 넘어온 뒤 첫 빈칸에 포커스
   useEffect(() => {
@@ -350,20 +534,20 @@ function VerseScreen({ game, currentVerse, chapterId, result, onSubmit, onNext, 
       </div>
       <div key={screenKey} className="verse-container screen-fade-in">
         <div className="verse-header">
-          <button 
-            type="button" 
-            className="verse-nav-btn" 
-            onClick={onPrev} 
+          <button
+            type="button"
+            className="verse-nav-btn"
+            onClick={onPrev}
             disabled={!canGoPrev}
             aria-label="이전 절"
           >
             ‹
           </button>
           <h2>{chapterId}장 {currentVerse.number}절</h2>
-          <button 
-            type="button" 
-            className="verse-nav-btn" 
-            onClick={onNext} 
+          <button
+            type="button"
+            className="verse-nav-btn"
+            onClick={onNext}
             disabled={!canGoNext}
             aria-label="다음 절"
           >
@@ -378,6 +562,7 @@ function VerseScreen({ game, currentVerse, chapterId, result, onSubmit, onNext, 
               ) : (
                 <>
                   <p className="instruction">전문을 입력하세요:</p>
+                  <p className={`hint-text${showHint ? '' : ' hint-text--hidden'}`}>{toConsonants(currentVerse.fullText)}</p>
                   <textarea
                     id="answer-0"
                     className="answer-input full-blank"
@@ -420,9 +605,21 @@ function VerseScreen({ game, currentVerse, chapterId, result, onSubmit, onNext, 
               다음 절
             </button>
           ) : (
-            <button id="submit-btn" className="submit-btn" onClick={onSubmit}>
-              제출
-            </button>
+            <div className="button-group">
+              {currentVerse.isFullBlank && (
+                <button
+                  type="button"
+                  className="hint-btn"
+                  onClick={() => setShowHint(h => !h)}
+                  onMouseDown={e => e.preventDefault()}
+                >
+                  {showHint ? '힌트 숨기기' : '힌트'}
+                </button>
+              )}
+              <button id="submit-btn" className="submit-btn" onClick={onSubmit}>
+                제출
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -496,7 +693,7 @@ function wordToCharCompareHtml(userWord, correctWord) {
   let html = ''
   const userLen = (userWord || '').length
   const correctLen = (correctWord || '').length
-  
+
   // 사용자 입력에 있는 글자만 비교
   for (let i = 0; i < userLen; i++) {
     const u = (userWord || '')[i] || ''
@@ -505,8 +702,29 @@ function wordToCharCompareHtml(userWord, correctWord) {
     const cls = wrong ? 'char-incorrect' : 'char-correct'
     html += `<span class="${cls}">${escapeHtml(u)}</span>`
   }
-  
+
   return html
+}
+
+function getInlineBlankWidth(blankAnswer) {
+  const text = (blankAnswer || '').trim()
+  if (!text) return '10ch'
+
+  let weightedLen = 0
+  for (const ch of Array.from(text)) {
+    // 한글/한자/가나/전각 문자는 input에서 더 넓게 보이므로 가중치 상향
+    if (/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u4E00-\u9FFF\u3040-\u30FF\uFF00-\uFFEF]/.test(ch)) {
+      weightedLen += 1.85
+    } else if (/\s/.test(ch)) {
+      weightedLen += 0.65
+    } else {
+      weightedLen += 1
+    }
+  }
+
+  const paddedLen = weightedLen + 2
+  const clampedLen = Math.min(44, Math.max(8, paddedLen))
+  return `${clampedLen.toFixed(1)}ch`
 }
 
 // 빈칸이 있는 절 텍스트 컴포넌트
@@ -522,9 +740,9 @@ function VerseTextWithBlanks({ currentVerse, result, isResultMode }) {
 
       let blankResultHtml = ''
       // 입력값이 없는지 확인
-      const hasNoInput = !userAnswer || userAnswer.trim() === '' || 
+      const hasNoInput = !userAnswer || userAnswer.trim() === '' ||
         (Array.isArray(wc) && wc.length > 0 && wc.every(w => !w.userWord || w.userWord === '(빈칸)' || w.userWord.trim() === ''))
-      
+
       if (isCorrect) {
         blankResultHtml = `<span class="blank-result correct-blank">${escapeHtml(userAnswer)}</span>`
       } else if (hasNoInput) {
@@ -587,6 +805,7 @@ function VerseTextWithBlanks({ currentVerse, result, isResultMode }) {
           id={`answer-${blankIndex}`}
           className="answer-input inline-blank"
           data-blank-index={blankIndex}
+          style={{ width: getInlineBlankWidth(currentVerse.blanks[blankIndex]) }}
         />
       )
 

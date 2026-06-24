@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './style.css'
+import './firebase'
 import App from './App'
 
 // 모바일 브라우저의 동적 주소표시줄 문제 해결

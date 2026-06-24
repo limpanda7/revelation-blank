@@ -14,6 +14,28 @@
   --incorrect-bg: #FFEBEE;
   --warning: #FFAB2B;
   --warning-bg: #FFF8E5;
+
+  color-scheme: light;
+}
+
+:root.dark {
+  --toss-blue: #4C9EFF;
+  --toss-blue-hover: #3182F6;
+  --toss-blue-light: #1A2D4A;
+  --text-primary: #F2F4F6;
+  --text-secondary: #9DA7B4;
+  --border: #3A404A;
+  --bg: #0E1116;
+  --bg-sub: #1E2330;
+  --correct: #00C48C;
+  --correct-bg: #0D2E24;
+  --incorrect: #F04452;
+  --incorrect-bg: #2E1116;
+  --warning: #FFAB2B;
+  --warning-bg: #2E2410;
+
+  color-scheme: dark;
+}
   --vh: 1vh; /* JavaScript로 설정되는 실제 viewport height */
 
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
@@ -31,12 +53,6 @@
 
 body {
   margin: 0;
-  min-width: 320px;
-  min-height: calc(var(--vh, 1vh) * 100); /* JavaScript fallback */
-  min-height: 100dvh; /* dynamic viewport height for mobile browsers */
-  max-width: 430px;
-  margin-left: auto;
-  margin-right: auto;
   box-sizing: border-box;
 }
 
@@ -44,14 +60,16 @@ body::before {
   display: none;
 }
 
-/* 모바일 전용 - 뷰포트 폭 제한 */
-#app {
+/* 모바일 폭으로 고정 */
+#root {
   max-width: 430px;
+  min-width: 320px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem;
+
   min-height: calc(var(--vh, 1vh) * 100); /* JavaScript fallback */
   min-height: 100dvh; /* dynamic viewport height for mobile browsers */
   box-sizing: border-box;
+  background: var(--bg);
 }
 
 /* 토스 스타일 페이드 애니메이션 */
@@ -115,6 +133,7 @@ h3 {
 
 /* 시작 화면 - 화면 중앙 배치 */
 .container--start {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -124,6 +143,89 @@ h3 {
   padding-bottom: 6rem;
   text-align: center;
   box-sizing: border-box;
+}
+
+.visitor-counter {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.theme-toggle {
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  line-height: 0;
+}
+
+.theme-toggle__track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 64px;
+  height: 32px;
+  border-radius: 999px;
+  background: #e5e8eb;
+  padding: 3px;
+  box-sizing: border-box;
+  transition: background 0.3s;
+}
+
+.theme-toggle--dark .theme-toggle__track {
+  background: #2e3138;
+}
+
+.theme-toggle__icon {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.theme-toggle__icon svg {
+  width: 14px;
+  height: 14px;
+  transition: color 0.3s;
+}
+
+.theme-toggle__icon--sun svg {
+  color: #aaa;
+}
+
+.theme-toggle--dark .theme-toggle__icon--sun svg {
+  color: #555;
+}
+
+.theme-toggle__icon--moon svg {
+  color: #aaa;
+}
+
+.theme-toggle--dark .theme-toggle__icon--moon svg {
+  color: #ccc;
+}
+
+.theme-toggle__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s;
+}
+
+.theme-toggle--dark .theme-toggle__thumb {
+  transform: translateX(32px);
+  background: #444;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.5);
 }
 
 .container--start h1 {
@@ -142,14 +244,16 @@ h3 {
 }
 
 .chapter-select {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.75rem;
-  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
 }
 
 .chapter-btn {
-  padding: 1rem 2rem;
+  padding: 1rem 1.5rem;
   font-size: 1rem;
   font-weight: 600;
   border-radius: 12px;
@@ -158,6 +262,7 @@ h3 {
   color: #fff;
   cursor: pointer;
   transition: background 0.2s ease;
+  min-height: 3.25rem;
 }
 
 /* Bottom Sheet 스타일 단축키 안내 */
@@ -168,10 +273,11 @@ h3 {
   transform: translateX(-50%);
   width: 100%;
   max-width: 430px;
-  background: var(--bg);
+  background: var(--bg-sub);
+  border-top: 1px solid var(--border);
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.25);
   z-index: 100;
 }
 
@@ -188,6 +294,10 @@ h3 {
 }
 
 .credit-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);
@@ -196,14 +306,22 @@ h3 {
   text-align: center;
 }
 
+.credit-divider {
+  display: inline-block;
+  width: 1px;
+  height: 0.75rem;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
 .credit-inline a {
   color: inherit;
   text-decoration: underline;
 }
 
 .shortcut-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
   padding-top: 0.5rem;
 }
@@ -283,7 +401,7 @@ h3 {
 .verse-container {
   background: var(--bg);
   border-radius: 16px;
-  padding: 1rem;
+  padding: 0.75rem;
   margin-bottom: 1rem;
   border: 1px solid var(--border);
   min-width: 0;
@@ -295,7 +413,7 @@ h3 {
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 }
 
 .verse-header h2 {
@@ -335,7 +453,7 @@ h3 {
 }
 
 .verse-content {
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   min-width: 0;
   overflow-wrap: break-word;
 }
@@ -497,9 +615,8 @@ h3 {
 .answer-input.inline-blank {
   display: inline-block;
   min-width: 0;
-  /* Samsung Internet compatibility: avoid min()/calc() combo here */
   max-width: 100%;
-  width: clamp(10ch, 38vw, 20ch);
+  width: auto;
   padding: 0.5rem 0.75rem;
   font-size: 0.9375rem;
   vertical-align: middle;
@@ -509,13 +626,6 @@ h3 {
   margin: 0.2em;
   word-break: break-word;
   overflow-wrap: break-word;
-}
-
-/* Progressive enhancement for browsers that support min() reliably */
-@supports (width: min(50ch, 100%)) {
-  .answer-input.inline-blank {
-    max-width: min(20ch, 100%);
-  }
 }
 
 .answer-input.inline-blank:focus {
@@ -570,6 +680,49 @@ h3 {
 .submit-btn {
   width: 100%;
   margin: 0;
+}
+
+.hint-btn {
+  padding: 1rem 1.2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-sub);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.2s ease;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.hint-btn:active {
+  opacity: 0.9;
+}
+
+.hint-text {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  background: var(--bg-sub);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  line-height: 1.8;
+  letter-spacing: 0.05em;
+  word-break: break-all;
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+  max-height: 200px;
+  opacity: 1;
+  transition: max-height 0.3s ease, opacity 0.3s ease, margin-bottom 0.3s ease, padding 0.3s ease;
+}
+
+.hint-text--hidden {
+  max-height: 0;
+  opacity: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .next-btn {
@@ -792,11 +945,12 @@ h3 {
 .resume-modal {
   width: 100%;
   max-width: 360px;
-  background: #fff;
+  background: var(--bg-sub);
+  border: 1px solid var(--border);
   border-radius: 24px;
   padding: 1.5rem;
   box-sizing: border-box;
-  box-shadow: 0 18px 40px rgba(25, 31, 40, 0.2);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   transform-origin: center;
   animation: resumeModalIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
@@ -852,8 +1006,9 @@ h3 {
 }
 
 .resume-modal-btn-cancel {
-  background: #f2f4f6;
-  color: #6b7684;
+  background: var(--bg);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
 }
 
 .resume-modal-btn-confirm {
