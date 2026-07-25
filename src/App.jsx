@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { chapter1, chapter2, chapter3, chapter4, chapter5, chapter6, chapter7, chapter8 } from './data.js'
+import { chapter1, chapter2, chapter3, chapter4, chapter5, chapter6, chapter7, chapter8, chapter9, chapter10 } from './data.js'
 import { Game } from './game.js'
 import { db } from './firebase.js'
 import { doc, getDoc, setDoc, increment } from 'firebase/firestore'
@@ -100,6 +100,12 @@ function App() {
       case '8':
         chapter = chapter8
         break
+      case '9':
+        chapter = chapter9
+        break
+      case '10':
+        chapter = chapter10
+        break
       default:
         chapter = chapter1
     }
@@ -144,6 +150,12 @@ function App() {
         break
       case '8':
         chapter = chapter8
+        break
+      case '9':
+        chapter = chapter9
+        break
+      case '10':
+        chapter = chapter10
         break
       default:
         chapter = chapter1
@@ -350,8 +362,8 @@ function StartScreen({ onChapterSelect, resumeModal, onResumeConfirm, onResumeCa
     async function updateAndFetch() {
       try {
         if (!alreadyCounted) {
-          sessionStorage.setItem(sessionKey, '1')
           await setDoc(docRef, { count: increment(1) }, { merge: true })
+          sessionStorage.setItem(sessionKey, '1')
         }
         const snap = await getDoc(docRef)
         if (snap.exists()) {
@@ -420,6 +432,12 @@ function StartScreen({ onChapterSelect, resumeModal, onResumeConfirm, onResumeCa
           </button>
           <button className="chapter-btn" onClick={() => onChapterSelect('8')}>
             8장
+          </button>
+          <button className="chapter-btn" onClick={() => onChapterSelect('9')}>
+            9장
+          </button>
+          <button className="chapter-btn" onClick={() => onChapterSelect('10')}>
+            10장
           </button>
         </div>
       </div>
